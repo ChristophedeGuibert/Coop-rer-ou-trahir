@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Dilemme Coopérer / Trahir</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+}
+select, button {
+  margin: 5px;
+}
+table {
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+th, td {
+  border: 1px solid black;
+  padding: 6px;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Dilemme : Coopérer ou Trahir</h2>
+
+<h3>Personnage A</h3>
+<div id="A"></div>
+
+<h3>Personnage B</h3>
+<div id="B"></div>
+
+<button id="simulate">Lancer la simulation</button>
+
+<div id="output"></div>
+
+<script>
+function buildForm(id) {
+  return `
+    Premier tour :
+    <select id="${id}_start">
+      <option value="C">Coopérer</option>
+      <option value="T">Trahir</option>
+    </select><br>
+
+    TT :
+    <select id="${id}_TT"><option value="C">C</option><option value="T">T</option></select><br>
+    TC :
+    <select id="${id}_TC"><option value="C">C</option><option value="T">T</option></select><br>
+    CT :
+    <select id="${id}_CT"><option value="C">C</option><option value="T">T</option></select><br>
+    CC :
+    <select id="${id}_CC"><option value="C">C</option><option value="T">T</option></select><br>
+  `;
+}
+
+document.getElementById("A").innerHTML = buildForm("A");
+document.getElementById("B").innerHTML = buildForm("B");
+
+function getStrategy(id) {
+  return {
+    start: document.getElementById(id+"_start").value,
+    TT: document.getElementById(id+"_TT").value,
+    TC: document.getElementById(id+"_TC").value,
+    CT: document.getElementById(id+"_CT").value,
+    CC: document.getElementById(id+"_CC").value
+  };
+}
+
+function points(a, b) {
+  if (a==="C" && b==="C") return [3,3];
+  if (a==="C" && b==="T") return [0,5];
+  if (a==="T" && b==="C") return [5,0];
+  return [1,1];
+}
+
+document.getElementById("simulate").addEventListener("click", function () {
+
+  const A = getStrategy("A");
+  const B = getStrategy("B");
+
+  let histA = [];
+  let histB = [];
+  let scoreA = 0;
+  let scoreB = 0;
+
+  let html = "<table><tr><th>Tour</th><th>A</th><th>B</th><th>Score A</th><th>Score B</th></tr>";
+
+  for (let t = 0; t < 20; t++) {
+
+    let aMove, bMove;
+
+    if (t < 2) {
+      aMove = A.start;
+      bMove = B.start;
+    } else {
+      aMove = A[histB[t-2] + histB[t-1]];
+      bMove = B[histA[t-2] + histA[t-1]];
+    }
+
+    histA.push(aMove);
+    histB.push(bMove);
+
+    let p = points(aMove, bMove);
+    scoreA += p[0];
+    scoreB += p[1];
+
+    html += `<tr>
+      <td>${t+1}</td>
+      <td>${aMove}</td>
+      <td>${bMove}</td>
+      <td>${scoreA}</td>
+      <td>${scoreB}</td>
+    </tr>`;
+
+    if (t >= 4) {
+      let last = histA.slice(-4).join("") + histB.slice(-4).join("");
+      let prev = histA.slice(-8, -4).join("") + histB.slice(-8, -4).join("");
+      if (last === prev) break;
+    }
+  }
+
+  html += "</table>";
+
+  let result = "Égalité";
+  if (scoreA > scoreB) result = "Personnage A gagne";
+  if (scoreB > scoreA) result = "Personnage B gagne";
+
+  document.getElementById("output").innerHTML = html + `<h3>${result}</h3>`;
+});
+</script>
+
+</body>
+</html>
